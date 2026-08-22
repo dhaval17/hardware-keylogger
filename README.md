@@ -140,6 +140,10 @@ This tool has been tested with:
 - **Operating System**: Ubuntu 26
 - **Target Keyboard**: ZEBRONICS K20 Wired Keyboard
 
+I use the following board to capture keyboard strokes while it's connected to a computer, keyboard needs to be initialised by connecting it to a computer prior to capturing any data from it.
+
+<img width="400" height="366" alt="image" src="https://github.com/user-attachments/assets/cbee6c18-0b8a-44a8-ba26-66e7d7c74c9b" />
+
 ## Technical Notes
 
 - The tool filters USB polling noise by skipping duplicate consecutive reports
