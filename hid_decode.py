@@ -2,34 +2,33 @@
 USB HID Keyboard Protocol Decoder for Sigrok
 ============================================
 
-This script reads USB HID packet output piped from `sigrok-cli` and decodes raw 8-byte 
-keyboard report payloads into human-readable text in real time.
+This script decodes USB HID packet output from `sigrok-cli` into human-readable text in real time.
+It can automatically launch `sigrok-cli` as an integrated background subprocess, or process piped input.
 
 Usage Examples:
 ---------------
-1. Standard Text Editor Mode (Streams characters inline, linebreaks on Enter):
-   $ stdbuf -oL sigrok-cli --driver fx2lafw --continuous --config samplerate=6m \
-       --channels "D0=DP,D1=DM" --protocol-decoders usb_signalling:dp=DP:dm=DM,usb_packet \
-       --protocol-decoder-annotations usb_packet | python3 hid_decode.py
+1. Automatic Live Capture Mode (Runs sigrok-cli automatically):
+   $ python3 hid_decode.py
 
-2. Raw Debug Mode (Displays full hex payload & active 6KRO report state line-by-line):
-   $ ... | python3 hid_decode.py --raw=true
+2. Live Capture with Raw Hex Debug Output:
+   $ python3 hid_decode.py --raw=true
 
-Command Line Arguments:
-----------------------
-  --raw [true|false] : Enable or disable raw hex report debugging. Defaults to false.
+3. Custom Configuration Live Capture:
+   $ python3 hid_decode.py --samplerate=12m --driver=fx2lafw --channels="D0=DP,D1=DM"
+
+4. Piped Input Mode (Read from stdout pipe or log files):
+   $ stdbuf -oL sigrok-cli ... | python3 hid_decode.py
 """
 
 import sys
 import os
 import re
 import argparse
+import subprocess
 
 # -----------------------------------------------------------------------------
 # 1. Stream Buffering Configuration
 # -----------------------------------------------------------------------------
-# Ensure stdin and stdout use line-buffering so piped output streams immediately
-# without waiting for Python's internal 4KB I/O buffer to fill.
 sys.stdout.reconfigure(line_buffering=True)
 sys.stdin.reconfigure(line_buffering=True)
 
@@ -45,10 +44,27 @@ parser.add_argument(
     default="false",
     help="Display raw hex report along with decoded characters (e.g. --raw=true)",
 )
+parser.add_argument(
+    "--samplerate",
+    type=str,
+    default="6m",
+    help="Sigrok sample rate config (default: 6m)",
+)
+parser.add_argument(
+    "--driver",
+    type=str,
+    default="fx2lafw",
+    help="Sigrok hardware driver (default: fx2lafw)",
+)
+parser.add_argument(
+    "--channels",
+    type=str,
+    default="D0=DP,D1=DM",
+    help="Sigrok channel mapping (default: D0=DP,D1=DM)",
+)
+
 args, _ = parser.parse_known_args()
 SHOW_RAW = args.raw.lower() in ("true", "1", "yes", "y")
-
-# Optional environment variable for debugging raw sigrok line feeds
 DEBUG = os.environ.get("SIGROK_DEBUG", "0") == "1"
 
 # -----------------------------------------------------------------------------
@@ -97,9 +113,46 @@ HID_KEYS = {
 }
 
 # -----------------------------------------------------------------------------
-# 4. State Tracking & Decoder Setup
+# 4. Stream Source Setup & Decoder Initialization
 # -----------------------------------------------------------------------------
-print("Listening for sigrok USB HID data...", flush=True)
+proc = None
+
+if not sys.stdin.isatty():
+    # Piped input mode (e.g., cat file | python3 hid_decode.py or stdbuf sigrok-cli | python3 hid_decode.py)
+    input_stream = sys.stdin
+    print("Reading sigrok USB HID data from stdin...", flush=True)
+else:
+    # Live capture mode: automatically launch sigrok-cli subprocess
+    cmd = [
+        "stdbuf", "-oL",
+        "sigrok-cli",
+        "--driver", args.driver,
+        "--continuous",
+        "--config", f"samplerate={args.samplerate}",
+        "--channels", args.channels,
+        "--protocol-decoders", "usb_signalling:dp=DP:dm=DM,usb_packet",
+        "--protocol-decoder-annotations", "usb_packet"
+    ]
+    print(f"Launching sigrok-cli live capture continuous stream...", flush=True)
+    print(f"Command: {' '.join(cmd)}\n", flush=True)
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            text=True,
+            bufsize=1
+        )
+        input_stream = proc.stdout
+    except FileNotFoundError:
+        # Fallback if stdbuf is not found
+        cmd_fallback = cmd[2:]
+        proc = subprocess.Popen(
+            cmd_fallback,
+            stdout=subprocess.PIPE,
+            text=True,
+            bufsize=1
+        )
+        input_stream = proc.stdout
 
 # Filter out continuous USB polling noise when no state change occurs
 last_report = "00 00 00 00 00 00 00 00"
@@ -110,101 +163,111 @@ previous_keycodes = set()
 # -----------------------------------------------------------------------------
 # 5. Main Packet Processing Loop
 # -----------------------------------------------------------------------------
-# Process stream line-by-line piped from sigrok-cli output
-for line in sys.stdin:
-    line = line.strip()
+try:
+    for line in input_stream:
+        line = line.strip()
 
-    if DEBUG and line:
-        print(f"[DEBUG] {line}", flush=True)
+        if DEBUG and line:
+            print(f"[DEBUG] {line}", flush=True)
 
-    # Regex matches sigrok output lines containing "DATA0 [ ... ]", "DATA1 [ ... ]", or "DATA: ..."
-    match = re.search(r'DATA[012]?\s*[:\[]\s*(([0-9a-fA-F]{2}\s*)+)', line, re.IGNORECASE)
+        # Regex matches sigrok output lines containing "DATA0 [ ... ]", "DATA1 [ ... ]", or "DATA: ..."
+        match = re.search(r'DATA[012]?\s*[:\[]\s*(([0-9a-fA-F]{2}\s*)+)', line, re.IGNORECASE)
 
-    if match:
-        hex_string = match.group(1).strip()
-        bytes_list = hex_string.split()
+        if match:
+            hex_string = match.group(1).strip()
+            bytes_list = hex_string.split()
 
-        # Standard USB HID keyboard reports are 8 bytes long:
-        # Byte 0: Modifier keys (Ctrl, Shift, Alt, GUI)
-        # Byte 1: Reserved (OEM / Vendor specific)
-        # Bytes 2-7: Active keycodes (up to 6 simultaneous keypresses)
-        if len(bytes_list) == 8:
-            # Skip duplicate consecutive reports to avoid flooding stdout with USB 1ms/10ms polling spam
-            if hex_string == last_report:
-                continue
-            last_report = hex_string
+            # Standard USB HID keyboard reports are 8 bytes long:
+            # Byte 0: Modifier keys (Ctrl, Shift, Alt, GUI)
+            # Byte 1: Reserved (OEM / Vendor specific)
+            # Bytes 2-7: Active keycodes (up to 6 simultaneous keypresses)
+            if len(bytes_list) == 8:
+                # Skip duplicate consecutive reports to avoid flooding stdout with USB 1ms/10ms polling spam
+                if hex_string == last_report:
+                    continue
+                last_report = hex_string
 
-            # Extract modifier flags from Byte 0
-            modifier_byte = int(bytes_list[0], 16)
-            is_shift = bool((modifier_byte & 0x02) or (modifier_byte & 0x20))  # Left or Right Shift
+                # Extract modifier flags from Byte 0
+                modifier_byte = int(bytes_list[0], 16)
+                is_shift = bool((modifier_byte & 0x02) or (modifier_byte & 0x20))  # Left or Right Shift
 
-            # Extract valid keycodes from Bytes 2-7
-            # Note: Keycodes 0x01 (ErrorRollOver), 0x02 (POSTFail), 0x03 (ErrorUndefined) are skipped as noise
-            active_keycodes = [int(b, 16) for b in bytes_list[2:8] if int(b, 16) >= 0x04]
+                # Extract valid keycodes from Bytes 2-7
+                # Note: Keycodes 0x01 (ErrorRollOver), 0x02 (POSTFail), 0x03 (ErrorUndefined) are skipped as noise
+                active_keycodes = [int(b, 16) for b in bytes_list[2:8] if int(b, 16) >= 0x04]
 
-            # Calculate newly pressed keycodes since the previous packet
-            new_keycodes = [code for code in active_keycodes if code not in previous_keycodes]
-            previous_keycodes = set(active_keycodes)
+                # Calculate newly pressed keycodes since the previous packet
+                new_keycodes = [code for code in active_keycodes if code not in previous_keycodes]
+                previous_keycodes = set(active_keycodes)
 
-            # Skip key release reports (all zero reports)
-            if not active_keycodes and modifier_byte == 0:
-                continue
+                # Skip key release reports (all zero reports)
+                if not active_keycodes and modifier_byte == 0:
+                    continue
 
-            # Identify non-shift modifier keys pressed
-            mods = []
-            if modifier_byte & 0x01:
-                mods.append("Ctrl")
-            if modifier_byte & 0x04:
-                mods.append("Alt")
-            if modifier_byte & 0x08:
-                mods.append("GUI")
+                # Identify non-shift modifier keys pressed
+                mods = []
+                if modifier_byte & 0x01:
+                    mods.append("Ctrl")
+                if modifier_byte & 0x04:
+                    mods.append("Alt")
+                if modifier_byte & 0x08:
+                    mods.append("GUI")
 
-            # -----------------------------------------------------------------
-            # Output Formatter
-            # -----------------------------------------------------------------
-            if SHOW_RAW:
-                # Raw Mode: Displays full 8-byte hex payload & all active report keycodes line-by-line
-                decoded_keys = []
-                for code in active_keycodes:
-                    if code in HID_KEYS:
-                        unshifted, shifted = HID_KEYS[code]
-                        decoded_keys.append(shifted if is_shift else unshifted)
-                    else:
-                        decoded_keys.append(f"<Key: {hex(code)}>")
-                mod_prefix = "+".join(mods) + "+" if mods else ""
-                keys_str = " ".join(decoded_keys) if decoded_keys else "(No Key)"
-                print(f"Raw: [{hex_string}] --> Decoded: {mod_prefix}{keys_str}", flush=True)
-            else:
-                # Standard Mode: Streams text inline continuously like a text editor
-                if not new_keycodes:
-                    if not mods or active_keycodes:
-                        # Skip duplicate release transitions or already-held modifier events
-                        continue
-                    mod_str = "+".join(mods)
-                    sys.stdout.write(f"[{mod_str}]")
-                else:
-                    mod_prefix = "+".join(mods) + "+" if mods else ""
-                    for code in new_keycodes:
+                # -----------------------------------------------------------------
+                # Output Formatter
+                # -----------------------------------------------------------------
+                if SHOW_RAW:
+                    # Raw Mode: Displays full 8-byte hex payload & all active report keycodes line-by-line
+                    decoded_keys = []
+                    for code in active_keycodes:
                         if code in HID_KEYS:
                             unshifted, shifted = HID_KEYS[code]
-                            char = shifted if is_shift else unshifted
-
-                            # Handle special characters and text editing control keys
-                            if char == '<Enter>':
-                                sys.stdout.write('\n')
-                            elif char == '<Backspace>':
-                                sys.stdout.write('\b \b')
-                            elif char == '<Tab>':
-                                sys.stdout.write('\t')
-                            elif char.startswith('<') and char.endswith('>'):
-                                sys.stdout.write(f"[{char[1:-1]}]")
-                            else:
-                                if mod_prefix:
-                                    sys.stdout.write(f"[{mod_prefix}{char}]")
-                                else:
-                                    sys.stdout.write(char)
+                            decoded_keys.append(shifted if is_shift else unshifted)
                         else:
-                            sys.stdout.write(f"<Key: {hex(code)}>")
+                            decoded_keys.append(f"<Key: {hex(code)}>")
+                    mod_prefix = "+".join(mods) + "+" if mods else ""
+                    keys_str = " ".join(decoded_keys) if decoded_keys else "(No Key)"
+                    print(f"Raw: [{hex_string}] --> Decoded: {mod_prefix}{keys_str}", flush=True)
+                else:
+                    # Standard Mode: Streams text inline continuously like a text editor
+                    if not new_keycodes:
+                        if not mods or active_keycodes:
+                            # Skip duplicate release transitions or already-held modifier events
+                            continue
+                        mod_str = "+".join(mods)
+                        sys.stdout.write(f"[{mod_str}]")
+                    else:
+                        mod_prefix = "+".join(mods) + "+" if mods else ""
+                        for code in new_keycodes:
+                            if code in HID_KEYS:
+                                unshifted, shifted = HID_KEYS[code]
+                                char = shifted if is_shift else unshifted
 
-                # Flush stdout immediately so terminal updates on each keypress
-                sys.stdout.flush()
+                                # Handle special characters and text editing control keys
+                                if char == '<Enter>':
+                                    sys.stdout.write('\n')
+                                elif char == '<Backspace>':
+                                    sys.stdout.write('\b \b')
+                                elif char == '<Tab>':
+                                    sys.stdout.write('\t')
+                                elif char.startswith('<') and char.endswith('>'):
+                                    sys.stdout.write(f"[{char[1:-1]}]")
+                                else:
+                                    if mod_prefix:
+                                        sys.stdout.write(f"[{mod_prefix}{char}]")
+                                    else:
+                                        sys.stdout.write(char)
+                            else:
+                                sys.stdout.write(f"<Key: {hex(code)}>")
+
+                    # Flush stdout immediately so terminal updates on each keypress
+                    sys.stdout.flush()
+except KeyboardInterrupt:
+    print("\nStopping USB HID decoder...", flush=True)
+finally:
+    if proc:
+        proc.terminate()
+        try:
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
