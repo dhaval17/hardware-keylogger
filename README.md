@@ -1,10 +1,10 @@
 # Hardware Keylogger
 
-A Python tool that decodes USB HID keyboard packets captured by a hardware logic analyzer using Sigrok. This project demonstrates real-time keylogging at the hardware level by analyzing USB protocol data.
+A Python tool that decodes USB HID keyboard packets captured by a hardware logic analyzer using Sigrok. This project demonstrates real-time keylogging at the hardware level by analyzing USB protocol output from a logic analyzer and translating HID reports into human-readable text.
 
 ## Overview
 
-This tool reads raw USB HID keyboard reports piped from `sigrok-cli` and decodes them into human-readable text in real time. It captures keyboard input by analyzing the physical USB data signals without any kernel-level drivers or software hooks on the target system.
+This tool reads raw USB HID keyboard reports either by launching `sigrok-cli` itself (live capture mode) or by reading piped sigrok output. It decodes the HID report payloads and prints characters in real time to stdout.
 
 ## Requirements
 
@@ -29,15 +29,22 @@ sudo apt install libsigrokdecode-dev sigrok-firmware-fx2lafw
 
 ## Usage
 
-### Basic Setup
+`hid_decode.py` supports two capture modes:
 
-Connect your USB logic analyzer to:
-- **USB D+** line → Logic Analyzer Channel D0 (DP)
-- **USB D-** line → Logic Analyzer Channel D1 (DM)
+1) Automatic Live Capture Mode (recommended when running directly on a machine with the logic analyzer attached). The script will auto-launch `sigrok-cli` as a background subprocess and decode its output:
 
-### Standard Mode (Human-Readable Text Output)
+```bash
+# Run the decoder which will automatically launch sigrok-cli
+python3 hid_decode.py
+```
 
-Stream captured keyboard input as if typing in a text editor:
+You can customize sigrok options when running the script:
+
+```bash
+python3 hid_decode.py --driver=fx2lafw --samplerate=12m --channels="D0=DP,D1=DM"
+```
+
+2) Piped Input Mode (useful when you want to manually control sigrok-cli or replay logs). Pipe the sigrok-cli output into the decoder:
 
 ```bash
 stdbuf -oL sigrok-cli --driver fx2lafw --continuous --config samplerate=6m \
@@ -45,7 +52,37 @@ stdbuf -oL sigrok-cli --driver fx2lafw --continuous --config samplerate=6m \
     --protocol-decoder-annotations usb_packet | python3 hid_decode.py
 ```
 
-**Output Example:**
+### Raw / Debug Mode
+
+Show the raw 8-byte HID reports alongside decoded keys:
+
+```bash
+# When piping
+stdbuf -oL sigrok-cli ... | python3 hid_decode.py --raw=true
+
+# When running the script directly (it will launch sigrok-cli for you)
+python3 hid_decode.py --raw=true
+```
+
+### Environment Debugging
+
+Set the `SIGROK_DEBUG` environment variable to `1` to enable extra debug output from the Python decoder (prints every input line from sigrok):
+
+```bash
+SIGROK_DEBUG=1 python3 hid_decode.py
+```
+
+### Command Line Options
+
+- `--raw [true|false]` : Display raw 8-byte HID reports with decoded key labels (default: `false`)
+- `--samplerate` : Sigrok sample rate config (default: `6m`)
+- `--driver` : Sigrok hardware driver (default: `fx2lafw`)
+- `--channels` : Sigrok channel mapping (default: `D0=DP,D1=DM`)
+
+## Output Examples
+
+Standard Mode (human-readable text):
+
 ```
 Listening for sigrok USB HID data...
 Hello World
@@ -53,17 +90,8 @@ Hello World
 test123
 ```
 
-### Debug Mode (Raw Hex + Decoded Keys)
+Raw Mode (raw hex + decoded keys):
 
-View raw 8-byte USB HID reports alongside decoded keycodes:
-
-```bash
-stdbuf -oL sigrok-cli --driver fx2lafw --continuous --config samplerate=6m \
-    --channels "D0=DP,D1=DM" --protocol-decoders usb_signalling:dp=DP:dm=DM,usb_packet \
-    --protocol-decoder-annotations usb_packet | python3 hid_decode.py --raw=true
-```
-
-**Output Example:**
 ```
 Listening for sigrok USB HID data...
 Raw: [00 00 04 00 00 00 00 00] --> Decoded: a
@@ -71,12 +99,6 @@ Raw: [00 00 05 00 00 00 00 00] --> Decoded: b
 Raw: [02 00 04 00 00 00 00 00] --> Decoded: Shift+A
 Raw: [00 00 28 00 00 00 00 00] --> Decoded: <Enter>
 ```
-
-### Command Line Arguments
-
-`hid_decode.py` supports the following options:
-
-- `--raw [true|false]` : Enable or disable raw hex report debugging (default: `false`)
 
 ## How It Works
 
@@ -104,12 +126,12 @@ The decoder recognizes and displays:
 - **Letters & Numbers**: Direct character output (A-Z, 0-9)
 - **Symbols**: Shifted and unshifted variants (!@#$%^&*)
 - **Function Keys**: F1-F12 displayed as `[F1]`, `[F2]`, etc.
-- **Navigation**: Arrow keys, Home, End displayed as `[Up]`, `[Down]`, etc.
-- **Control Keys**: 
+- **Navigation**: Arrow keys displayed as `[Up]`, `[Down]`, etc.
+- **Control Keys**:
   - `<Enter>` → newline
   - `<Backspace>` → backspace behavior
   - `<Tab>` → tab character
-  - `[Shift+Key]` → shifted keys (requires two modifiers)
+  - `[Shift+Key]` → shifted keys (when Shift modifier is present)
 
 ## Testing Environment
 
@@ -133,7 +155,7 @@ This tool has been tested with:
 - Ensure the keyboard is actively typing while the capture is running
 
 **Garbled characters?**
-- Run in debug mode (`--raw=true`) to inspect the raw HID reports
+- Run in debug/raw mode (`--raw=true`) to inspect the raw HID reports
 - Verify the keyboard is a standard USB HID device
 - Check that D+ and D- channels are correctly identified
 
