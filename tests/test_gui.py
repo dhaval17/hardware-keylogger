@@ -1,11 +1,15 @@
 import csv
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 from PyQt6.QtWidgets import QApplication
 

@@ -228,7 +228,7 @@ I use the following board to capture keyboard strokes while it's connected to a 
 ## Running Tests
 
 ```bash
-PYTHONPATH=src QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 ## License

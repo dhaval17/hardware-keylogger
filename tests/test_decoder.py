@@ -1,9 +1,14 @@
 import os
+from pathlib import Path
 import signal
 import subprocess
 import sys
 import unittest
 from unittest import mock
+
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 import hid_monitor.cli as hid_cli
 from hid_monitor.cli import parse_args, terminate_proc
