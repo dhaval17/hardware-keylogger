@@ -5,8 +5,9 @@ import sys
 import unittest
 from unittest import mock
 
-import hid_decode
-from hid_decode import HidStreamDecoder, _terminate_proc, derive_dp_dm, parse_args, parse_hex_bytes
+import hid_monitor.cli as hid_cli
+from hid_monitor.cli import parse_args, terminate_proc
+from hid_monitor.decoder import HidStreamDecoder, derive_dp_dm, parse_hex_bytes
 
 
 class TestHidStreamDecoder(unittest.TestCase):
@@ -192,7 +193,7 @@ class TestHidStreamDecoder(unittest.TestCase):
             text=True,
             start_new_session=True,
         )
-        _terminate_proc(proc)
+        terminate_proc(proc)
         self.assertIsNotNone(proc.poll())
 
     def test_single_sigint_stops_reconnect_loop(self):
@@ -208,11 +209,11 @@ class TestHidStreamDecoder(unittest.TestCase):
 
         with (
             mock.patch.object(sys.stdin, "isatty", return_value=True),
-            mock.patch.object(hid_decode.shutil, "which", return_value="/usr/bin/sigrok-cli"),
-            mock.patch.object(hid_decode.subprocess, "Popen", return_value=fake_proc) as popen_mock,
-            mock.patch.object(hid_decode.time, "sleep") as sleep_mock,
+            mock.patch.object(hid_cli.shutil, "which", return_value="/usr/bin/sigrok-cli"),
+            mock.patch.object(hid_cli.subprocess, "Popen", return_value=fake_proc) as popen_mock,
+            mock.patch.object(hid_cli.time, "sleep") as sleep_mock,
         ):
-            rc = hid_decode.main(["--reconnect"])
+            rc = hid_cli.main(["--reconnect"])
 
         self.assertEqual(rc, 0)
         self.assertEqual(popen_mock.call_count, 1)

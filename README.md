@@ -34,6 +34,37 @@ sudo apt install python3 python3-pyqt6 sigrok-cli sigrok-firmware-fx2lafw
 - `sigrok-cli`: Command-line interface for capturing and decoding USB protocol data (pulls in `libsigrokdecode`)
 - `sigrok-firmware-fx2lafw`: Firmware for common FX2-based logic analyzers
 
+#### Optional Editable Install (venv)
+To install the `hid-decode` and `hid-gui` console commands inside a virtual environment:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[gui]"
+```
+
+## Project Structure
+
+```text
+hardware-keylogger/
+├── .github/workflows/tests.yml  # CI running unit tests (offscreen Qt)
+├── docs/
+│   ├── hardware-setup.md        # Pinout, wiring, and host setup notes
+│   └── wiring.png               # Capture board photo
+├── src/hid_monitor/
+│   ├── __init__.py
+│   ├── decoder.py               # Pure USB HID report & usb_packet parser
+│   ├── cli.py                   # CLI decoder & sigrok-cli subprocess runner
+│   └── gui.py                   # PyQt6 desktop monitor
+├── tests/
+│   ├── test_decoder.py
+│   └── test_gui.py
+├── hid_decode.py                # Convenience launcher for hid_monitor.cli
+├── hid_gui.py                   # Convenience launcher for hid_monitor.gui
+├── pyproject.toml
+├── setup.sh
+└── LICENSE
+```
+
 ## Usage
 
 `hid_decode.py` supports two capture modes:
@@ -179,9 +210,11 @@ This tool has been tested with:
 - **Operating System**: Ubuntu 26
 - **Target Keyboard**: ZEBRONICS K20 Wired Keyboard
 
+See [docs/hardware-setup.md](docs/hardware-setup.md) for the `D0=DP`, `D1=DM`, `GND` wiring table and host setup notes.
+
 I use the following board to capture keyboard strokes while it's connected to a computer, keyboard needs to be initialised by connecting it to a computer prior to capturing any data from it.
 
-<img width="400" height="366" alt="image" src="https://github.com/user-attachments/assets/cbee6c18-0b8a-44a8-ba26-66e7d7c74c9b" />
+<img width="400" height="366" alt="Capture board wiring" src="docs/wiring.png" />
 
 ## Technical Notes
 
@@ -195,8 +228,12 @@ I use the following board to capture keyboard strokes while it's connected to a 
 ## Running Tests
 
 ```bash
-python3 -m unittest -v
+PYTHONPATH=src QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Troubleshooting
 

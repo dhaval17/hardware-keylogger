@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 
-from hid_gui import (
+from hid_monitor.gui import (
     CapturedEvent,
     HidMonitorWindow,
     extract_last_label,

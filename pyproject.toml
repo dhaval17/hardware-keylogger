@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hardware-keylogger"
+version = "0.2.0"
+description = "Real-time USB HID keyboard decoder and PyQt6 monitor for Sigrok logic analyzers"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+gui = ["PyQt6>=6.5"]
+
+[project.scripts]
+hid-decode = "hid_monitor.cli:main"
+hid-gui = "hid_monitor.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
