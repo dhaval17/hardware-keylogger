@@ -4,7 +4,7 @@ A Python tool that decodes USB HID keyboard packets captured by a hardware logic
 
 ## Overview
 
-This tool reads raw USB HID keyboard reports either by launching `sigrok-cli` itself (live capture mode) or by reading piped sigrok output. It decodes the HID report payloads and prints characters in real time to stdout.
+This tool reads raw USB HID keyboard reports either by launching `sigrok-cli` itself (live capture mode) or by reading piped sigrok output. It decodes the HID report payloads in real time via a CLI decoder (`hid_decode.py`) or a PyQt6 desktop monitor (`hid_gui.py`).
 
 ## Requirements
 
@@ -14,17 +14,24 @@ This tool reads raw USB HID keyboard reports either by launching `sigrok-cli` it
 
 ### Software
 
-#### Installation
-Install the required tools on Ubuntu 26 (or any Debian-based Linux):
+#### Quick Setup (Recommended)
+Run the included setup script on Ubuntu / Debian-based Linux:
 
 ```bash
-sudo apt install sigrok-cli
-sudo apt install libsigrokdecode-dev sigrok-firmware-fx2lafw
+./setup.sh
+```
+
+#### Manual Installation
+Or install the required packages manually:
+
+```bash
+sudo apt install python3 python3-pyqt6 sigrok-cli sigrok-firmware-fx2lafw
 ```
 
 **What these packages provide:**
-- `sigrok-cli`: Command-line interface for capturing USB protocol data
-- `libsigrokdecode-dev`: USB protocol decoding libraries
+- `python3`: Runs `hid_decode.py` (standard library only)
+- `python3-pyqt6`: Runs the optional desktop GUI (`hid_gui.py`)
+- `sigrok-cli`: Command-line interface for capturing and decoding USB protocol data (pulls in `libsigrokdecode`)
 - `sigrok-firmware-fx2lafw`: Firmware for common FX2-based logic analyzers
 
 ## Usage
@@ -52,6 +59,34 @@ stdbuf -oL sigrok-cli --driver fx2lafw --continuous --config samplerate=6m \
     --protocol-decoder-annotations usb_packet | python3 hid_decode.py
 ```
 
+### Desktop GUI Monitor
+
+To launch the PyQt6 desktop GUI:
+
+1. Ensure dependencies are installed (run `./setup.sh` or `sudo apt install python3-pyqt6 sigrok-cli sigrok-firmware-fx2lafw`).
+2. Start the monitor:
+
+```bash
+python3 hid_gui.py
+```
+
+3. On launch, the GUI runs a non-blocking device scan (or click **Scan** to refresh) and displays the detected analyzer in the status bar.
+4. Adjust **Rate**, **Channels**, optional **Addr**/**EP** filters, and **Auto-reconnect** if needed, then click **Start Capture**.
+
+You can also pre-fill toolbar settings from the command line:
+
+```bash
+python3 hid_gui.py --driver=fx2lafw --samplerate=12m --channels="D0=DP,D1=DM" --addr=1 --ep=1
+```
+
+The GUI includes:
+- Color-highlighted special/modifier tokens (`[Ctrl+a]`, `[CapsLock]`, `[Backspace]`, `[F1]`, arrows)
+- Retroactive **Apply Backspace** (unchecked by default; skips non-printing tokens like `[F11]` and `[CapsLock]` when enabled), **Show Special Keys**, and **Hide `[CapsLock]`** view toggles
+- Tabbed bottom inspector with separate **Raw HID Reports** (timestamped) and **Events** (scan, status, reconnect, and error logs)
+- **Scan** button (`sigrok-cli --scan`) to verify analyzer detection before starting
+- Smart auto-scroll (pauses when you scroll up to inspect earlier lines)
+- Live `Reports`, `Last Key`, `Endpoint`, and `CapsLock` badges, **Auto-reconnect**, **Copy**, **Clear**, and **Save...** export to `.txt`, `.csv`, or `.jsonl`
+
 ### Raw / Debug Mode
 
 Show the raw 8-byte HID reports alongside decoded keys:
@@ -74,31 +109,35 @@ SIGROK_DEBUG=1 python3 hid_decode.py
 
 ### Command Line Options
 
-- `--raw [true|false]` : Display raw 8-byte HID reports with decoded key labels (default: `false`)
-- `--samplerate` : Sigrok sample rate config (default: `6m`)
+- `--raw [true|false]` : Display raw 8-byte HID reports with decoded key labels (also accepts bare `--raw`; default: `false`)
+- `--samplerate` : Sigrok sample rate config (default: `6m`; `8m`–`12m` is recommended for reliable Low-Speed 1.5 Mbps USB decoding)
 - `--driver` : Sigrok hardware driver (default: `fx2lafw`)
-- `--channels` : Sigrok channel mapping (default: `D0=DP,D1=DM`)
+- `--channels` : Sigrok channel mapping (default: `D0=DP,D1=DM`; label names are automatically passed to `usb_signalling`)
+- `--addr` : Optional USB device address filter (only decode `IN` packets for this address)
+- `--ep` : Optional USB endpoint filter (useful for keyboards that poll multiple endpoints, e.g. `EP 1` and `EP 2`)
+- `--reconnect` : Automatically restart `sigrok-cli` if the live capture stream stops unexpectedly
 
 ## Output Examples
 
 Standard Mode (human-readable text):
 
 ```
-Listening for sigrok USB HID data...
+Reading sigrok USB HID data from stdin...
 Hello World
-[Enter]
 test123
 ```
 
 Raw Mode (raw hex + decoded keys):
 
 ```
-Listening for sigrok USB HID data...
+Reading sigrok USB HID data from stdin...
 Raw: [00 00 04 00 00 00 00 00] --> Decoded: a
 Raw: [00 00 05 00 00 00 00 00] --> Decoded: b
 Raw: [02 00 04 00 00 00 00 00] --> Decoded: Shift+A
 Raw: [00 00 28 00 00 00 00 00] --> Decoded: <Enter>
 ```
+
+When `usb_packet` token lines (`IN ADDR ... EP ...`) are present, Raw Mode prefixes each line with `ADDR <n> EP <m> | `.
 
 ## How It Works
 
@@ -123,15 +162,15 @@ The tool decodes standard USB HID keyboard reports (8 bytes):
 ### Special Key Handling
 
 The decoder recognizes and displays:
-- **Letters & Numbers**: Direct character output (A-Z, 0-9)
-- **Symbols**: Shifted and unshifted variants (!@#$%^&*)
-- **Function Keys**: F1-F12 displayed as `[F1]`, `[F2]`, etc.
-- **Navigation**: Arrow keys displayed as `[Up]`, `[Down]`, etc.
+- **Letters & Numbers**: Direct character output (`a`–`z`, `A`–`Z`, `0`–`9`, numpad, and shifted symbols)
+- **Function Keys**: F1–F12 displayed as `[F1]`, `[F2]`, etc. in Standard Mode (`<F1>` in Raw Mode)
+- **Navigation & Editing**: Arrows, Insert, Delete, Home, End, PageUp, PageDown displayed as `[Up]`, `[Delete]`, etc.
 - **Control Keys**:
-  - `<Enter>` → newline
-  - `<Backspace>` → backspace behavior
-  - `<Tab>` → tab character
-  - `[Shift+Key]` → shifted keys (when Shift modifier is present)
+  - `Enter` → newline (or `[Ctrl+Enter]`, etc. when combined with modifiers)
+  - `Backspace` → destructive terminal erase on a TTY, or `[Backspace]` when redirected/piped
+  - `Tab` → tab character (or `[Shift+Tab]`, `[Ctrl+Tab]`, etc. when combined with modifiers)
+  - `CapsLock` → best-effort case toggle for letters (toggled on key-down)
+  - Left & Right `Ctrl`, `Shift`, `Alt`, `GUI` modifiers are all supported (e.g., `[Ctrl+a]`, `[Alt+F4]`, `[Ctrl+Shift+A]`)
 
 ## Testing Environment
 
@@ -146,12 +185,24 @@ I use the following board to capture keyboard strokes while it's connected to a 
 
 ## Technical Notes
 
-- The tool filters USB polling noise by skipping duplicate consecutive reports
-- Handles USB 6-key rollover (6KRO) by tracking newly pressed keys per packet
-- Uses line-buffering to ensure real-time output without buffering delays
-- Supports both `sigrok-cli` output formats (DATA0, DATA1, and DATA: prefixes)
+- Filters USB polling noise by skipping duplicate consecutive reports (case- and whitespace-independent)
+- Tracks `IN ADDR ... EP ...` token context and maintains per-endpoint state so `SETUP`/`OUT` packets are ignored and multi-endpoint keyboards do not overwrite each other's state
+- Drops packets flagged with `SYNC ERROR` or `CRC16 ERROR` by Sigrok's `usb_packet` decoder
+- Handles USB 6-key rollover (6KRO) by tracking newly pressed keys per packet and ignoring `ErrorRollOver` (`0x01`) without clearing held keys
+- Uses line-buffering for real-time output and supports `DATA0`/`DATA1`/`DATA2`/`MDATA`/`DATA:` formats (space-separated or contiguous hex)
+- Budget 24 MHz analyzers work best with Low-Speed USB (1.5 Mbps) keyboards at `--samplerate=8m` or `12m`; Full-Speed (12 Mbps) keyboards exceed the reliable edge resolution of 24 MHz clones
+
+## Running Tests
+
+```bash
+python3 -m unittest -v
+```
 
 ## Troubleshooting
+
+**Stream stops or exits as soon as you type?**
+- Connect the target keyboard to a **separate host machine** rather than the same machine running the logic analyzer. Sharing the same host/USB bus can cause early `sigrok-cli` disconnects (exit code `0`) due to USB or ground contention.
+- Pass `--reconnect` to have `hid_decode.py` automatically restart `sigrok-cli` if the capture stream drops unexpectedly.
 
 **No output?**
 - Verify the logic analyzer is properly connected to USB D+/D- lines
