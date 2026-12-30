@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Inter, Ubuntu, 'Noto Sans', system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#60a5fa"/>
+    </marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1120" height="560" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="1118" height="558" rx="13" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="44" fill="#f1f5f9" font-size="22" font-weight="700">USB HID Capture — Complete Wiring Diagram</text>
+  <text x="40" y="68" fill="#94a3b8" font-size="13">Passive tap using the XY-USB4 pass-through breakout module and an 8-channel FX2LP logic analyzer (default: D0=DP, D1=DM)</text>
+
+  <!-- USB Pass-Through Row -->
+  <!-- Target Host PC -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="106" width="220" height="122" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8"/>
+    <rect x="40" y="106" width="220" height="32" rx="12" fill="#334155"/>
+    <rect x="40" y="126" width="220" height="12" fill="#334155"/>
+    <text x="150" y="127" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">TARGET HOST PC</text>
+    <text x="150" y="164" text-anchor="middle" fill="#cbd5e1" font-size="13">USB-A Port</text>
+    <text x="150" y="185" text-anchor="middle" fill="#94a3b8" font-size="11.5">Powers &amp; enumerates</text>
+    <text x="150" y="201" text-anchor="middle" fill="#94a3b8" font-size="11.5">the target keyboard</text>
+    <!-- Port nub -->
+    <rect x="252" y="154" width="14" height="28" rx="3" fill="#64748b" stroke="#94a3b8" stroke-width="1"/>
+  </g>
+
+  <!-- Cable: Target PC -> XY-USB4 -->
+  <line x1="266" y1="168" x2="364" y2="168" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+  <line x1="266" y1="168" x2="364" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="315" y="152" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600">USB-A Male</text>
+  <text x="315" y="189" text-anchor="middle" fill="#64748b" font-size="10">5V + Data</text>
+  <text x="315" y="202" text-anchor="middle" fill="#64748b" font-size="10">pass-through</text>
+
+  <!-- XY-USB4 Module -->
+  <g filter="url(#shadow)">
+    <rect x="366" y="102" width="388" height="162" rx="12" fill="#0f3d68" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Mounting holes -->
+    <circle cx="386" cy="122" r="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+    <circle cx="734" cy="122" r="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+    <circle cx="386" cy="244" r="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+    <circle cx="734" cy="244" r="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+
+    <text x="560" y="131" text-anchor="middle" fill="#f0f9ff" font-size="16" font-weight="700" letter-spacing="0.5">XY-USB4</text>
+    <text x="560" y="150" text-anchor="middle" fill="#bae6fd" font-size="11.5">USB Pass-Through Breakout Module</text>
+
+    <!-- Internal USB bus bar -->
+    <line x1="398" y1="168" x2="722" y2="168" stroke="#7dd3fc" stroke-width="2" opacity="0.55"/>
+    <rect x="360" y="154" width="14" height="28" rx="3" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="746" y="154" width="14" height="28" rx="3" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+
+    <!-- Unused auxiliary connectors hint -->
+    <rect x="446" y="177" width="102" height="22" rx="4" fill="#0c2f50" stroke="#38bdf8" stroke-width="1" opacity="0.8"/>
+    <text x="497" y="192" text-anchor="middle" fill="#93c5fd" font-size="10">Micro-USB (unused)</text>
+    <rect x="572" y="177" width="102" height="22" rx="4" fill="#0c2f50" stroke="#38bdf8" stroke-width="1" opacity="0.8"/>
+    <text x="623" y="192" text-anchor="middle" fill="#93c5fd" font-size="10">USB-C (unused)</text>
+
+    <!-- 4-Pin Breakout Header Silkscreen -->
+    <rect x="404" y="210" width="312" height="46" rx="5" fill="#0c2f50" stroke="#e0f2fe" stroke-width="1.2"/>
+    <!-- VCC square pad -->
+    <text x="436" y="226" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="700">VCC</text>
+    <rect x="428" y="233" width="16" height="16" rx="2" fill="#0f172a" stroke="#ef4444" stroke-width="2.2"/>
+    <circle cx="436" cy="241" r="3" fill="#ef4444"/>
+
+    <!-- D- pad -->
+    <text x="518" y="226" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">D−</text>
+    <circle cx="518" cy="241" r="8" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.2"/>
+    <circle cx="518" cy="241" r="3" fill="#e2e8f0"/>
+
+    <!-- D+ pad -->
+    <text x="600" y="226" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700">D+</text>
+    <circle cx="600" cy="241" r="8" fill="#0f172a" stroke="#22c55e" stroke-width="2.2"/>
+    <circle cx="600" cy="241" r="3" fill="#22c55e"/>
+
+    <!-- GND pad -->
+    <text x="682" y="226" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+    <circle cx="682" cy="241" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2.2"/>
+    <circle cx="682" cy="241" r="3" fill="#94a3b8"/>
+  </g>
+
+  <!-- Cable: XY-USB4 -> Keyboard -->
+  <line x1="760" y1="168" x2="856" y2="168" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+  <line x1="760" y1="168" x2="856" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="808" y="152" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600">USB-A Female</text>
+  <text x="808" y="191" text-anchor="middle" fill="#64748b" font-size="10.5">Keyboard cable</text>
+
+  <!-- Target Keyboard -->
+  <g filter="url(#shadow)">
+    <rect x="860" y="106" width="220" height="122" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.8"/>
+    <rect x="860" y="106" width="220" height="32" rx="12" fill="#334155"/>
+    <rect x="860" y="126" width="220" height="12" fill="#334155"/>
+    <text x="970" y="127" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">TARGET KEYBOARD</text>
+    <!-- Mini keyboard icon -->
+    <rect x="902" y="150" width="136" height="44" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="1.4"/>
+    <g fill="#475569">
+      <rect x="910" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="926" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="942" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="958" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="974" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="990" y="158" width="12" height="8" rx="1.5"/>
+      <rect x="1006" y="158" width="24" height="8" rx="1.5"/>
+      <rect x="910" y="170" width="18" height="8" rx="1.5"/>
+      <rect x="932" y="170" width="12" height="8" rx="1.5"/>
+      <rect x="948" y="170" width="44" height="8" rx="1.5"/>
+      <rect x="996" y="170" width="12" height="8" rx="1.5"/>
+      <rect x="1012" y="170" width="18" height="8" rx="1.5"/>
+    </g>
+    <text x="970" y="213" text-anchor="middle" fill="#94a3b8" font-size="11.5">USB HID (Low-Speed 1.5 Mbps)</text>
+    <rect x="854" y="154" width="14" height="28" rx="3" fill="#64748b" stroke="#94a3b8" stroke-width="1"/>
+  </g>
+
+  <!-- Jumper Wires from XY-USB4 to Logic Analyzer -->
+  <!-- VCC: disconnected (no connect X) -->
+  <path d="M 436 249 L 436 300" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="5 5"/>
+  <g transform="translate(436,308)">
+    <circle cx="0" cy="0" r="10" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+    <path d="M -4 -4 L 4 4 M 4 -4 L -4 4" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text x="418" y="305" text-anchor="end" fill="#fca5a5" font-size="11" font-weight="600">5V / VCC (Red)</text>
+  <text x="418" y="320" text-anchor="end" fill="#94a3b8" font-size="10.5">Leave disconnected</text>
+
+  <!-- D- (White) -> CH1 / D1 -->
+  <path d="M 518 249 L 518 334 L 585 334 L 585 374" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="480" y="280" width="76" height="20" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="518" y="294" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">D− (White)</text>
+
+  <!-- D+ (Green) -> CH0 / D0 -->
+  <path d="M 600 249 L 600 318 L 512 318 L 512 374" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="562" y="280" width="76" height="20" rx="5" fill="#052e16" stroke="#22c55e" stroke-width="1"/>
+  <text x="600" y="294" text-anchor="middle" fill="#86efac" font-size="10.5" font-weight="600">D+ (Green)</text>
+
+  <!-- GND (Black/Slate outline) -> GND -->
+  <path d="M 682 249 L 682 374" fill="none" stroke="#020617" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 682 249 L 682 374" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="698" y="293" text-anchor="start" fill="#cbd5e1" font-size="11" font-weight="600">GND (Black)</text>
+  <text x="698" y="308" text-anchor="start" fill="#94a3b8" font-size="10">Common reference</text>
+
+  <!-- Logic Analyzer -->
+  <g filter="url(#shadow)">
+    <rect x="440" y="376" width="290" height="142" rx="12" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <rect x="440" y="376" width="290" height="32" rx="12" fill="#334155"/>
+    <rect x="440" y="396" width="290" height="12" fill="#334155"/>
+    <text x="585" y="397" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">24 MHz 8CH LOGIC ANALYZER</text>
+
+    <!-- Channel pins along top -->
+    <rect x="480" y="416" width="64" height="36" rx="5" fill="#052e16" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="512" y="432" text-anchor="middle" fill="#86efac" font-size="11.5" font-weight="700">CH0</text>
+    <text x="512" y="446" text-anchor="middle" fill="#bbf7d0" font-size="10">D0 = DP</text>
+
+    <rect x="553" y="416" width="64" height="36" rx="5" fill="#1e293b" stroke="#e2e8f0" stroke-width="1.8"/>
+    <text x="585" y="432" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">CH1</text>
+    <text x="585" y="446" text-anchor="middle" fill="#cbd5e1" font-size="10">D1 = DM</text>
+
+    <rect x="650" y="416" width="64" height="36" rx="5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8"/>
+    <text x="682" y="432" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">GND</text>
+    <text x="682" y="446" text-anchor="middle" fill="#94a3b8" font-size="10">Required</text>
+
+    <!-- Connection dots -->
+    <circle cx="512" cy="376" r="5" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="585" cy="376" r="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="682" cy="376" r="5" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5"/>
+
+    <text x="585" y="478" text-anchor="middle" fill="#94a3b8" font-size="11.5">FX2LP (sigrok driver: fx2lafw)</text>
+    <text x="585" y="497" text-anchor="middle" fill="#64748b" font-size="10.5">CH2–CH7 unused · sample rate 6m–12m</text>
+  </g>
+
+  <!-- USB Cable: Analyzer -> Capture Machine -->
+  <line x1="730" y1="447" x2="846" y2="447" stroke="#60a5fa" stroke-width="4" marker-end="url(#arrow-blue)"/>
+  <text x="790" y="436" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="600">Mini-USB / USB</text>
+  <text x="790" y="467" text-anchor="middle" fill="#64748b" font-size="10.5">Raw samples</text>
+
+  <!-- Capture Machine -->
+  <g filter="url(#shadow)">
+    <rect x="854" y="376" width="226" height="142" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect x="854" y="376" width="226" height="32" rx="12" fill="#1d4ed8"/>
+    <rect x="854" y="396" width="226" height="12" fill="#1d4ed8"/>
+    <text x="967" y="397" text-anchor="middle" fill="#eff6ff" font-size="13" font-weight="700">CAPTURE MACHINE</text>
+    <text x="967" y="432" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">sigrok-cli (fx2lafw)</text>
+    <text x="967" y="454" text-anchor="middle" fill="#60a5fa" font-size="11">↓</text>
+    <text x="967" y="476" text-anchor="middle" fill="#cbd5e1" font-size="11.5">hid_decode.py / hid_gui.py</text>
+    <text x="967" y="497" text-anchor="middle" fill="#94a3b8" font-size="10.5">Use a separate host from Target PC</text>
+  </g>
+
+  <!-- Notes Card (bottom-left) -->
+  <rect x="40" y="376" width="360" height="142" rx="12" fill="#131c31" stroke="#334155" stroke-width="1.5"/>
+  <text x="58" y="403" fill="#f59e0b" font-size="12.5" font-weight="700">IMPORTANT NOTES</text>
+  <text x="58" y="427" fill="#cbd5e1" font-size="11.5">• Keep the keyboard plugged into the Target PC</text>
+  <text x="68" y="443" fill="#94a3b8" font-size="11">so it enumerates before capturing data.</text>
+  <text x="58" y="466" fill="#cbd5e1" font-size="11.5">• Do NOT connect 5V/VCC to analyzer channels.</text>
+  <text x="58" y="489" fill="#cbd5e1" font-size="11.5">• GND must be shared between XY-USB4 &amp; analyzer.</text>
+  <text x="58" y="508" fill="#94a3b8" font-size="11">• Use a separate Capture Machine to avoid drops.</text>
+
+  <!-- Quick legend note for crossing -->
+  <text x="560" y="544" text-anchor="middle" fill="#64748b" font-size="10.5">Default CLI mapping: --channels="D0=DP,D1=DM"  ·  Verify analyzer: sigrok-cli --driver fx2lafw --scan</text>
+</svg>

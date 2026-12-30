@@ -48,7 +48,8 @@ pip install -e ".[gui]"
 hardware-keylogger/
 ├── docs/
 │   ├── hardware-setup.md        # Pinout, wiring, and host setup notes
-│   └── wiring.png               # Capture board photo
+│   ├── wiring-diagram.svg       # Complete end-to-end wiring diagram
+│   └── xy-usb4-module.png       # XY-USB4 pass-through breakout module photo
 ├── src/hid_monitor/
 │   ├── __init__.py
 │   ├── decoder.py               # Pure USB HID report & usb_packet parser
@@ -211,9 +212,15 @@ This tool has been tested with:
 
 See [docs/hardware-setup.md](docs/hardware-setup.md) for the `D0=DP`, `D1=DM`, `GND` wiring table and host setup notes.
 
-I use the following board to capture keyboard strokes while it's connected to a computer, keyboard needs to be initialised by connecting it to a computer prior to capturing any data from it.
+### Wiring Diagram
 
-<img width="400" height="366" alt="Capture board wiring" src="docs/wiring.png" />
+![Complete USB HID Capture Wiring Diagram](docs/wiring-diagram.svg)
+
+### Capture Module
+
+I use the following **XY-USB4** USB pass-through breakout board to tap keyboard traffic while it's connected to a computer; the keyboard needs to be initialized by connecting it to a computer prior to capturing any data from it.
+
+<img width="400" height="366" alt="XY-USB4 USB pass-through breakout module" src="docs/xy-usb4-module.png" />
 
 ## Technical Notes
 

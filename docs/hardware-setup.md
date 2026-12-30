@@ -1,6 +1,16 @@
 # Hardware Setup
 
-## Wiring (USB Logic Analyzer)
+## Complete Wiring Diagram
+
+![USB HID Capture Wiring Diagram](wiring-diagram.svg)
+
+## XY-USB4 Breakout Module
+
+Connect the target host PC to the **USB-A Male** plug and the target keyboard to the **USB-A Female** port on the XY-USB4 board. Tap the 4-pin breakout header (`VCC`, `D-`, `D+`, `GND`) with jumper wires to the logic analyzer.
+
+<img width="360" alt="XY-USB4 USB pass-through breakout module" src="xy-usb4-module.png" />
+
+## Wiring Table (USB Logic Analyzer)
 
 Connect the logic analyzer in parallel with the USB data lines using the default channel mapping (`D0=DP,D1=DM`):
 
