@@ -46,7 +46,6 @@ pip install -e ".[gui]"
 
 ```text
 hardware-keylogger/
-├── .github/workflows/tests.yml  # CI running unit tests (offscreen Qt)
 ├── docs/
 │   ├── hardware-setup.md        # Pinout, wiring, and host setup notes
 │   └── wiring.png               # Capture board photo
